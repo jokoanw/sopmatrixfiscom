@@ -1,0 +1,391 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FISCOM SOP MATRIX</title>
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700&family=Rajdhani:wght@400;600&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-deep: #050b14;
+            --neon-blue: #00f3ff;
+            --neon-orange: #ff9d00;
+            --neon-green: #00ff41;
+            --glass: rgba(16, 26, 43, 0.7);
+            --border: 1px solid rgba(0, 243, 255, 0.2);
+        }
+
+        body {
+            background-color: var(--bg-deep);
+            color: #e0e6ed;
+            font-family: 'Rajdhani', sans-serif;
+            margin: 0;
+            padding: 0;
+            overflow: hidden; /* Biar scroll ada di dalam container */
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* --- HEADER --- */
+        .header {
+            padding: 15px 25px;
+            background: rgba(0,0,0,0.8);
+            border-bottom: 2px solid var(--neon-blue);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: 0 0 20px rgba(0, 243, 255, 0.1);
+        }
+
+        .title h1 { margin: 0; font-family: 'Orbitron', sans-serif; letter-spacing: 2px; color: var(--neon-blue); font-size: 1.5rem; }
+        .status-badge { font-size: 0.9rem; color: var(--neon-orange); border: 1px solid var(--neon-orange); padding: 2px 8px; border-radius: 4px; }
+        .user-info { font-weight: bold; color: var(--neon-green); text-transform: uppercase; }
+
+        /* --- MATRIX TABLE CONTAINER (Scrollable) --- */
+        .matrix-container {
+            flex: 1;
+            overflow: auto; /* Scroll vertikal & horizontal */
+            padding: 20px;
+            background-image: radial-gradient(circle at 50% 50%, #0d1626 0%, #050b14 90%);
+        }
+
+        table {
+            border-collapse: separate;
+            border-spacing: 0;
+            width: 100%;
+            min-width: 1800px; /* Lebar minimum biar kolom tidak gepeng */
+        }
+
+        th {
+            background: #0b1421;
+            position: sticky;
+            top: 0;
+            z-index: 10;
+            padding: 15px;
+            color: var(--neon-blue);
+            font-family: 'Orbitron', sans-serif;
+            text-transform: uppercase;
+            border-bottom: 2px solid var(--neon-blue);
+            font-size: 0.9rem;
+            text-align: left;
+            box-shadow: 0 5px 10px rgba(0,0,0,0.5);
+        }
+        
+        /* Kolom Waktu Sticky Kiri */
+        th:first-child, td:first-child {
+            position: sticky;
+            left: 0;
+            background: #0f1a2e;
+            z-index: 11; /* Lebih tinggi dari th biasa */
+            border-right: 2px solid var(--neon-blue);
+            width: 150px;
+            text-align: center;
+            font-weight: bold;
+        }
+        th:first-child { z-index: 12; } /* Sudut kiri atas */
+
+        td {
+            padding: 15px;
+            background: rgba(255, 255, 255, 0.02);
+            border-bottom: 1px solid rgba(255,255,255,0.05);
+            border-right: 1px solid rgba(255,255,255,0.05);
+            vertical-align: top;
+            font-size: 0.9rem;
+            transition: 0.3s;
+            position: relative;
+        }
+
+        tr:hover td { background: rgba(0, 243, 255, 0.05); }
+
+        /* --- CHECKBOX & SYNC UI --- */
+        .task-item {
+            display: flex;
+            align-items: flex-start;
+            margin-bottom: 8px;
+            cursor: pointer;
+        }
+
+        .cyber-check {
+            appearance: none;
+            min-width: 18px; height: 18px;
+            border: 1px solid var(--neon-blue);
+            margin-right: 8px;
+            position: relative;
+            cursor: pointer;
+            background: transparent;
+        }
+
+        .cyber-check:checked {
+            background: var(--neon-blue);
+            box-shadow: 0 0 10px var(--neon-blue);
+        }
+
+        .task-desc { color: #ccc; line-height: 1.4; }
+        .completed .task-desc { text-decoration: line-through; color: #555; }
+        
+        /* Info Siapa yang centang */
+        .executor-tag {
+            display: block;
+            font-size: 0.7em;
+            color: var(--neon-orange);
+            margin-top: 2px;
+            font-style: italic;
+        }
+
+        /* --- LOGIN OVERLAY --- */
+        #login-screen {
+            position: fixed; inset: 0;
+            background: #000;
+            z-index: 9999;
+            display: flex; flex-direction: column;
+            justify-content: center; align-items: center;
+        }
+        .login-box {
+            border: 2px solid var(--neon-blue);
+            padding: 40px;
+            text-align: center;
+            box-shadow: 0 0 30px rgba(0, 243, 255, 0.3);
+            background: #050b14;
+        }
+        .login-input {
+            background: transparent; border: none; border-bottom: 2px solid #555;
+            color: white; font-size: 1.5rem; text-align: center; padding: 10px; margin-top: 20px; outline: none;
+        }
+        .btn-start {
+            margin-top: 20px; padding: 10px 30px;
+            background: var(--neon-blue); border: none; font-weight: bold; cursor: pointer;
+        }
+
+    </style>
+</head>
+<body>
+
+    <div id="login-screen">
+        <div class="login-box">
+            <h1 style="color:white; font-family:'Orbitron'">IDENTITY REQUIRED</h1>
+            <p style="color:#aaa">Enter your codename to access Matrix</p>
+            <input type="text" id="username" class="login-input" placeholder="CODENAME" autocomplete="off">
+            <br>
+            <button class="btn-start" onclick="enterSystem()">INITIALIZE LINK</button>
+        </div>
+    </div>
+
+    <div class="header">
+        <div class="title">
+            <h1>FISCOM MATRIX COMMANDER</h1>
+            <span class="status-badge" id="connection-status">OFFLINE</span>
+        </div>
+        <div class="user-info" id="display-user">GUEST</div>
+    </div>
+
+    <div class="matrix-container">
+        <table id="sop-table">
+            <thead>
+                <tr>
+                    <th>WAKTU / FASE</th>
+                    <th>MC / FLIGHT DIR</th>
+                    <th>SEKRETARIS</th>
+                    <th>PJ / CO-PILOT</th>
+                    <th>ACARA</th>
+                    <th>MEDIA</th>
+                    <th>HUMAS</th>
+                    <th>KONSUMSI</th>
+                    <th>PERKAP</th>
+                    <th>KEBUTUHAN (LOG)</th>
+                </tr>
+            </thead>
+            <tbody id="table-body">
+                </tbody>
+        </table>
+    </div>
+
+    <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-app.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-database.js"></script>
+
+    <script>
+        // ==========================================================
+        // 1. KONFIGURASI FIREBASE (PASTE CONFIG KAMU DISINI!)
+        // ==========================================================
+        const firebaseConfig = {
+            apiKey: "AIzaSyAiUV8rKlbNW4MQd5f483wy4pLB3onGxqc",
+            authDomain: "sopfiscom47h.firebaseapp.com",
+            projectId: "sopfiscom47h",
+            storageBucket: "sopfiscom47h.firebasestorage.app",
+            messagingSenderId: "352305789868",
+            appId: "1:352305789868:web:8c1eb8de2236d9e8895809",
+            measurementId: "G-74DH6ZE8C1"
+        };
+        // ==========================================================
+
+        // Inisialisasi Firebase
+        let db;
+        try {
+            firebase.initializeApp(firebaseConfig);
+            db = firebase.database();
+            document.getElementById('connection-status').innerText = "SYSTEM ONLINE";
+            document.getElementById('connection-status').style.color = "#00ff41";
+            document.getElementById('connection-status').style.borderColor = "#00ff41";
+        } catch (e) {
+            console.error("Firebase Error:", e);
+            document.getElementById('connection-status').innerText = "CONFIG ERROR";
+        }
+
+        let currentUser = "";
+
+        // DATA SOP (Format Matrix Sesuai PDF)
+        // ID Unik (key) sangat penting untuk Database!
+        const sopData = [
+            {
+                time: "07.00 - 07.30",
+                mc: [{id: "t1_mc", txt: "Standby & Mic Check"}],
+                sekre: [{id: "t1_sek", txt: "Siapkan Form Registrasi"}, {id: "t1_sek2", txt: "Standby Meja Regis"}],
+                pj: [{id: "t1_pj", txt: "Pastikan Juri Siap"}, {id: "t1_pj2", txt: "Siapkan Form Nilai"}],
+                acara: [{id: "t1_acr", txt: "Siapkan Teks MC"}, {id: "t1_acr2", txt: "Kondisikan Peserta"}],
+                media: [{id: "t1_med", txt: "Siapkan Sertifikat"}, {id: "t1_med2", txt: "Dokumentasi Awal"}],
+                humas: [{id: "t1_hum", txt: "Hubungi Pembicara"}, {id: "t1_hum2", txt: "Sambut Tamu VIP"}],
+                konsum: [{id: "t1_kon", txt: "Snack Juri Ready"}],
+                perkap: [{id: "t1_per", txt: "Cek Sound System"}, {id: "t1_per2", txt: "Pasang Banner"}],
+                butuh: [{id: "t1_log", txt: "Meja Regis, Pulpen, Hand Sanitizer"}]
+            },
+            {
+                time: "07.30 - 08.00",
+                mc: [{id: "t2_mc", txt: "Opening Ceremony"}, {id: "t2_mc2", txt: "Kondisikan Tilawah"}],
+                sekre: [{id: "t2_sek", txt: "Cek Peserta Terlambat"}],
+                pj: [{id: "t2_pj", txt: "Persiapan Lomba (Briefing)"}],
+                acara: [{id: "t2_acr", txt: "Arahkan Peserta ke Posisi"}],
+                media: [{id: "t2_med", txt: "Foto Pembukaan"}],
+                humas: [{id: "t2_hum", txt: "Pastikan Petugas Tilawah"}],
+                konsum: [{id: "t2_kon", txt: "Cek Konsumsi VIP"}],
+                perkap: [{id: "t2_per", txt: "Mic Cadangan Ready"}],
+                butuh: [{id: "t2_log", txt: "Sound Jernih"}]
+            },
+             // --- TAMBAHKAN BARIS LAIN SESUAI KEBUTUHAN DI SINI ---
+             {
+                time: "08.00 - 08.50",
+                mc: [{id: "t3_mc", txt: "Sambutan-Sambutan"}],
+                sekre: [{id: "t3_sek", txt: "Standby Admin"}],
+                pj: [{id: "t3_pj", txt: "Koordinasi Juri"}],
+                acara: [{id: "t3_acr", txt: "Time Keeper Sambutan"}],
+                media: [{id: "t3_med", txt: "Foto Tokoh"}],
+                humas: [{id: "t3_hum", txt: "Dampingi Ketua/Takmir"}],
+                konsum: [{id: "t3_kon", txt: "Air Minum Pembicara"}],
+                perkap: [{id: "t3_per", txt: "Cek AC/Kipas Venue"}],
+                butuh: [{id: "t3_log", txt: "Mic Wireless"}],
+            }
+        ];
+
+        // RENDER TABLE
+        const tbody = document.getElementById('table-body');
+
+        function renderTable() {
+            sopData.forEach(row => {
+                let tr = document.createElement('tr');
+                // Kolom Waktu
+                let html = `<td>${row.time}</td>`;
+                
+                // Helper function render Cell
+                const renderCell = (tasks) => {
+                    if(!tasks) return '<td>-</td>';
+                    let cellHtml = '<td>';
+                    tasks.forEach(task => {
+                        cellHtml += `
+                            <div class="task-item" id="box-${task.id}">
+                                <input type="checkbox" class="cyber-check" 
+                                    onclick="toggleTask('${task.id}')" 
+                                    id="chk-${task.id}">
+                                <div>
+                                    <span class="task-desc">${task.txt}</span>
+                                    <span class="executor-tag" id="exec-${task.id}"></span>
+                                </div>
+                            </div>
+                        `;
+                    });
+                    cellHtml += '</td>';
+                    return cellHtml;
+                };
+
+                html += renderCell(row.mc);
+                html += renderCell(row.sekre);
+                html += renderCell(row.pj);
+                html += renderCell(row.acara);
+                html += renderCell(row.media);
+                html += renderCell(row.humas);
+                html += renderCell(row.konsum);
+                html += renderCell(row.perkap);
+                html += renderCell(row.butuh);
+
+                tr.innerHTML = html;
+                tbody.appendChild(tr);
+            });
+        }
+
+        // LOGIN FUNCTION
+        function enterSystem() {
+            const name = document.getElementById('username').value;
+            if(name) {
+                currentUser = name.toUpperCase();
+                document.getElementById('display-user').innerText = "OPERATOR: " + currentUser;
+                document.getElementById('login-screen').style.display = 'none';
+                
+                // Mulai Dengarkan Data dari Firebase setelah login
+                listenRealtimeData();
+            }
+        }
+
+        // FUNGSI UPDATE DATA (Kirim ke Firebase)
+        function toggleTask(taskId) {
+            if(!db) return alert("Database belum terkoneksi! Masukkan Config dulu.");
+            
+            const checkbox = document.getElementById(`chk-${taskId}`);
+            const isChecked = checkbox.checked;
+            
+            // Simpan ke Firebase path: missions/{taskId}
+            db.ref('missions/' + taskId).set({
+                completed: isChecked,
+                by: isChecked ? currentUser : null, // Kalau uncheck, hapus nama
+                time: isChecked ? new Date().toLocaleTimeString('id-ID') : null
+            });
+        }
+
+        // FUNGSI DENGARKAN DATA (Terima dari Firebase)
+        function listenRealtimeData() {
+            if(!db) return;
+
+            // Setiap ada perubahan di folder 'missions', fungsi ini jalan
+            db.ref('missions').on('value', (snapshot) => {
+                const data = snapshot.val();
+                if(data) {
+                    // Loop semua task yang ada di database
+                    Object.keys(data).forEach(key => {
+                        const taskData = data[key];
+                        const checkbox = document.getElementById(`chk-${key}`);
+                        const execTag = document.getElementById(`exec-${key}`);
+                        const container = document.getElementById(`box-${key}`);
+
+                        if(checkbox) {
+                            checkbox.checked = taskData.completed;
+                            if(taskData.completed) {
+                                execTag.innerText = `✓ ${taskData.by} [${taskData.time}]`;
+                                container.classList.add('completed');
+                            } else {
+                                execTag.innerText = "";
+                                container.classList.remove('completed');
+                            }
+                        }
+                    });
+                }
+            });
+        }
+
+        // Init Render
+        renderTable();
+
+        // Support Enter Key
+        document.getElementById("username").addEventListener("keypress", function(event) {
+            if (event.key === "Enter") enterSystem();
+        });
+
+    </script>
+</body>
+</html>
